@@ -1,0 +1,14 @@
+ARG BASE_IMAGE=ghcr.io/arphe42/pampaos-base:latest
+FROM ${BASE_IMAGE}
+
+COPY desktop/rootfs/ /
+
+# Pilotes AMD, virtualisation QEMU/KVM et outils desktop
+RUN dnf install -y --setopt=install_weak_deps=False \
+    mesa-vulkan-drivers \
+    qemu-kvm libvirt virt-install \
+    && dnf clean all
+
+RUN systemctl enable libvirtd
+
+RUN bootc container lint

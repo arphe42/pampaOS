@@ -1,0 +1,17 @@
+FROM quay.io/fedora/fedora-bootc:45
+
+# Copie des fichiers système communs (/etc, scripts, etc.)
+COPY base/rootfs/ /
+
+# Paquets universels (CLI, réseau, audio, conteneurs)
+RUN dnf install -y --setopt=install_weak_deps=False \
+    NetworkManager-wifi \
+    pipewire wireplumber \
+    foot kitty neovim zsh git tmux \
+    distrobox \
+    && dnf clean all
+
+RUN systemctl enable NetworkManager
+
+# Validation obligatoire de la structure bootc
+RUN bootc container lint
