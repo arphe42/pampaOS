@@ -1,0 +1,54 @@
+local has_uwsm = os.execute("uwsm check is-active >/dev/null 2>&1") == 0
+local function app(cmd)
+  return has_uwsm and ("uwsm app -- " .. cmd) or cmd
+end
+
+local terminal    = app("kitty")
+local fileManager = app("thunar")
+local menu        = app("fuzzel")
+local browser     = app("flatpak run app.zen_browser.zen")
+
+local mainMod     = "SUPER"
+
+hl.bind(mainMod .. " + Return",    hl.dsp.exec_cmd(terminal))
+hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd(browser))
+hl.bind(mainMod .. " + Q",         hl.dsp.window.close())
+-- hl.bind(mainMod .. " + M",         hl.dsp.exit())
+hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd(fileManager))
+hl.bind(mainMod .. " + Space",     hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + J",         hl.dsp.layout("togglesplit"))
+hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = 0 }))
+hl.bind(mainMod .. " + Prior",     hl.dsp.window.fullscreen({ mode = 1 }))
+hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("uwsm app -- hyprlock"))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("uwsm app -- /home/raphael/.local/bin/screenshot-area.sh"))
+
+-- Déplacer le focus
+hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
+hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
+hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
+hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+
+
+-- Workspaces 1 à 10
+for i = 1, 10 do
+    local key = i % 10
+    hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+end
+
+-- Workspace précédent / suivant (CTRL + SUPER + Gauche / Droite)
+hl.bind("CTRL + " .. mainMod .. " + left",  hl.dsp.focus({ workspace = "r-1" }))
+hl.bind("CTRL + " .. mainMod .. " + right", hl.dsp.focus({ workspace = "r+1" }))
+
+-- Déplacer / redimensionner à la souris
+hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+hl.bind("ALT + Tab",         hl.dsp.exec_cmd("/home/raphael/.local/bin/snappy-switcher next --mod alt"))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd("/home/raphael/.local/bin/snappy-switcher prev --mod alt"))
+
+-- Ouvrir/fermer le menu Thème & Disposition Quickshell
+
+-- Ouvrir/fermer le menu Thème & Disposition Quickshell
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("/home/raphael/.local/bin/qs-toggle-menu.sh"))

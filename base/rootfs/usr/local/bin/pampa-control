@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STATE_DIR="/var/lib/pampa"
+BOOT_MODE_FILE="$STATE_DIR/boot-mode"
+USER_FILE="$STATE_DIR/autologin-user"
+DEFAULT_MODE_FILE="/usr/share/pampa/default-mode"
+GREETD_CONF="/etc/greetd/config.toml"
+DESKTOP_CMD="sh -c 'exec uwsm start hyprland.desktop >/dev/null 2>&1'"
+GAMING_CMD="/usr/local/bin/pampa-launch-gaming-ui"
+
+list_human_users() {
+  awk -F: '($3 >= 1000 && $3 < 60000 && $1 != "nobody") { print $1 }' /etc/passwd
+}
+
+get_user() {
+  if [[ -s "$USER_FILE" ]]; then
+    local saved
+    saved="$(tr -d '[:space:]' < "$USER_FILE")"
+    if id "$saved" >/dev/null 2>&1; then
+      printf '%s\n' "$saved"
+      return 0
+    fi
+  fi
+  list_human_users | head -n 1
+}
+
+set_user() {
+  local target="${1:-}"
+  if [[ -z "$target" ]] || ! id "$target" >/dev/null 2>&1; then
+    echo "Utilisateur invalide: $target" >&2
+    exit 1
+  fi
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$target" > "$USER_FILE"
+  apply_greetd "$(get_mode)" "$target"
+}
+
+get_mode() {
+  if [[ -f "$BOOT_MODE_FILE" ]]; then
+    tr -d '[:space:]' < "$BOOT_MODE_FILE"
+  elif [[ -f "$DEFAULT_MODE_FILE" ]]; then
+    tr -d '[:space:]' < "$DEFAULT_MODE_FILE"
+  else
+    printf 'desktop\n'
+  fi
+}
+
+apply_greetd() {
+  local mode="$1"
+  local target_user="${2:-$(get_user)}"
+  [[ -z "$target_user" ]] && return 0
+
+  local cmd="$DESKTOP_CMD"
+  if [[ "$mode" == "gaming" ]]; then
+    cmd="$GAMING_CMD"
+  fi
+
+  mkdir -p /etc/greetd
+  cat <<GREETD > "$GREETD_CONF"
+[terminal]
+vt = 1
+
+[default_session]
+command = "${cmd}"
+user = "${target_user}"
+GREETD
+}
+
+set_mode() {
+  local mode="$1"
+  local restart_now="${2:-false}"
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$mode" > "$BOOT_MODE_FILE"
+  apply_greetd "$mode" "$(get_user)"
+  if [[ "$restart_now" == "true" ]]; then
+    systemctl restart greetd.service
+  fi
+}
+
+print_status_json() {
+  local mode user active
+  mode="$(get_mode)"
+  user="$(get_user)"
+  active="$(systemctl is-active greetd.service 2>/dev/null || true)"
+  printf '{"mode":"%s","user":"%s","greetd":"%s"}\n' "$mode" "$user" "$active"
+}
+
+need_root() {
+  if [[ "$EUID" -ne 0 ]]; then
+    exec sudo /usr/local/bin/pampa-control "$@"
+  fi
+}
+
+CMD="${1:-status}"
+case "$CMD" in
+  status)
+    if [[ "${2:-}" == "--json" ]]; then
+      print_status_json
+    else
+      get_mode
+    fi
+    ;;
+  apply-boot)
+    need_root "$@"
+    apply_greetd "$(get_mode)" "$(get_user)"
+    ;;
+  mode)
+    SUB="${2:-status}"
+    case "$SUB" in
+      status)
+        if [[ "${3:-}" == "--json" ]]; then
+          print_status_json
+        else
+          get_mode
+        fi
+        ;;
+      desktop|gaming)
+        need_root "$@"
+        set_mode "$SUB" "false"
+        ;;
+      now-desktop)
+        need_root "$@"
+        set_mode "desktop" "true"
+        ;;
+      now-gaming)
+        need_root "$@"
+        set_mode "gaming" "true"
+        ;;
+      reset)
+        need_root "$@"
+        rm -f "$BOOT_MODE_FILE"
+        apply_greetd "$(get_mode)" "$(get_user)"
+        ;;
+      *)
+        echo "Usage: pampa-control mode {status [--json]|desktop|gaming|now-desktop|now-gaming|reset}" >&2
+        exit 1
+        ;;
+    esac
+    ;;
+  user)
+    SUB="${2:-get}"
+    case "$SUB" in
+      get)
+        get_user
+        ;;
+      list)
+        list_human_users
+        ;;
+      set)
+        need_root "$@"
+        set_user "${3:-}"
+        ;;
+      *)
+        echo "Usage: pampa-control user {get|list|set <username>}" >&2
+        exit 1
+        ;;
+    esac
+    ;;
+  *)
+    echo "Usage: pampa-control {status [--json]|apply-boot|mode ...|user ...}" >&2
+    exit 1
+    ;;
+esac

@@ -1,17 +1,38 @@
 FROM quay.io/fedora/fedora-bootc:45
 
-# Copie des fichiers système communs (/etc, scripts, etc.)
+# 1. DÉPÔTS ET CONFIGS PRÉ-INSTALLATION (Copier /etc/yum.repos.d/ ou fichiers avant dnf)
 COPY base/rootfs/ /
 
-# Paquets universels (CLI, réseau, audio, conteneurs)
+# 2. INSTALLATION DES PAQUETS (Réseau, audio, shell, Vulkan, Hyprland, Quickshell, gamescope)
 RUN dnf install -y --setopt=install_weak_deps=False \
     NetworkManager-wifi \
     pipewire wireplumber \
     foot kitty neovim zsh git tmux \
     distrobox \
-    && dnf clean all
+    mesa-dri-drivers mesa-vulkan-drivers \
+    dejavu-sans-fonts \
+    labwc wlr-randr hyprland quickshell awww \
+    uwsm hyprlock hypridle hyprland-guiutils \
+    gnome-keyring dbus-tools \
+    gamescope \
+    greetd \
+    xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
+    spice-vdagent \
+    xorg-x11-server-Xwayland \
+    wl-clipboard \
+    && dnf clean all \
+    && rm -rf /run/dnf /tmp/* /var/log/* /var/cache/libdnf5/* /var/lib/dnf/* /var/cache/ldconfig/aux-cache
 
-RUN systemctl enable NetworkManager
+# 3. UTILISATEURS ET PERMISSIONS (Après dnf pour que /bin/zsh existe déjà)
+# L'utilisateur principal est créé dans config.toml (ou à l'installation).
 
-# Validation obligatoire de la structure bootc
+# 4. SERVICES ET CIBLE SYSTEMD
+RUN systemd-sysusers && \
+    systemctl enable NetworkManager && \
+    systemctl enable greetd && \
+    systemctl enable pampa-apply-boot-mode.service && \
+    systemctl set-default graphical.target
+
+# 5. VALIDATION FINALE (Toujours en dernier)
 RUN bootc container lint
+

@@ -14,4 +14,5 @@ qcow2: build
         -v /var/lib/containers/storage:/var/lib/containers/storage \
         quay.io/centos-bootc/bootc-image-builder:latest \
         --type qcow2 \
+        --config /config.toml \
         {{image_name}}

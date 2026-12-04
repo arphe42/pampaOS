@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -x /usr/local/bin/pampa-game ]]; then
+  /usr/local/bin/pampa-game &
+else
+  foot sh -c 'echo "=== PAMPA GAMING MODE (labwc) ==="; echo "Place ton jeu/UI dans /usr/local/bin/pampa-game"; echo "Tape: sudo pampa-mode now-desktop pour revenir"; exec bash' &
+fi

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+exec > /tmp/pampa-gaming.log 2>&1
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=wlroots
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+
+exec /usr/bin/labwc

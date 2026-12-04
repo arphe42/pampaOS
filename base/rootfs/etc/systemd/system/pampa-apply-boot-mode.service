@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply pampaOS Boot Mode (desktop or gaming)
+After=systemd-user-sessions.service
+Before=display-manager.service greetd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pampa-control apply-boot
+
+[Install]
+WantedBy=multi-user.target graphical.target
