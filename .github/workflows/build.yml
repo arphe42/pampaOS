@@ -11,6 +11,7 @@ env:
   REGISTRY: ghcr.io
   BASE_NAME: ${{ github.repository_owner }}/pampaos-base
   DESKTOP_NAME: ${{ github.repository_owner }}/pampaos-desktop
+  DEV_NAME: ${{ github.repository_owner }}/pampaos-dev
 
 jobs:
   build-base:
@@ -69,3 +70,34 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ env.DESKTOP_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.DESKTOP_NAME }}:45-${{ github.sha }}
+
+  build-dev:
+    needs: build-desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push dev
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: dev/Containerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          build-args: |
+            DESKTOP_IMAGE=${{ env.REGISTRY }}/${{ env.DESKTOP_NAME }}:latest
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.DEV_NAME }}:latest
+            ${{ env.REGISTRY }}/${{ env.DEV_NAME }}:45-${{ github.sha }}
+
