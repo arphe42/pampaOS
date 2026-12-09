@@ -3,8 +3,18 @@ name: Build pampaOS Images
 on:
   push:
     branches: ["main"]
+    paths:
+      - "base/**"
+      - "desktop/**"
+      - "dev/**"
+      - ".github/workflows/**"
   pull_request:
     branches: ["main"]
+    paths:
+      - "base/**"
+      - "desktop/**"
+      - "dev/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 env:
@@ -37,6 +47,8 @@ jobs:
           context: .
           file: base/Containerfile
           push: ${{ github.event_name != 'pull_request' }}
+          cache-from: type=gha,scope=pampaos-base
+          cache-to: type=gha,scope=pampaos-base,mode=max
           tags: |
             ${{ env.REGISTRY }}/${{ env.BASE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.BASE_NAME }}:45-${{ github.sha }}
@@ -65,6 +77,8 @@ jobs:
           context: .
           file: desktop/Containerfile
           push: ${{ github.event_name != 'pull_request' }}
+          cache-from: type=gha,scope=pampaos-desktop
+          cache-to: type=gha,scope=pampaos-desktop,mode=max
           build-args: |
             BASE_IMAGE=${{ env.REGISTRY }}/${{ env.BASE_NAME }}:latest
           tags: |
@@ -95,6 +109,8 @@ jobs:
           context: .
           file: dev/Containerfile
           push: ${{ github.event_name != 'pull_request' }}
+          cache-from: type=gha,scope=pampaos-dev
+          cache-to: type=gha,scope=pampaos-dev,mode=max
           build-args: |
             DESKTOP_IMAGE=${{ env.REGISTRY }}/${{ env.DESKTOP_NAME }}:latest
           tags: |
