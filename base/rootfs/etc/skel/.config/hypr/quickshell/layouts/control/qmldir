@@ -1,0 +1,5 @@
+module control
+VolumeMenu 1.0 VolumeMenu.qml
+BluetoothCard 1.0 BluetoothCard.qml
+BluetoothMenu 1.0 BluetoothMenu.qml
+MediaPanel 1.0 MediaPanel.qml

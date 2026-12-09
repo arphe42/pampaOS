@@ -57,17 +57,21 @@ Scope {
             screen: modelData
             visible: ThemeState.calOpen
 
+            property bool centeredMode: ThemeState.currentLayout === "ultrawide"
+
             anchors {
                 top: true
-                left: true
+                left: !centeredMode
             }
             margins {
-                top: 40
-                left: 10
+                top: 48
+                left: centeredMode ? 0 : 10
             }
 
             implicitWidth: 388
             implicitHeight: 330
+            onImplicitHeightChanged: ThemeState.calHeight = implicitHeight
+            Component.onCompleted: ThemeState.calHeight = implicitHeight
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -78,7 +82,7 @@ Scope {
                 radius: 12
                 color: calRoot.palette.surface
                 border.width: 1
-                border.color: calRoot.palette.chip
+                border.color: calRoot.palette.accent
 
                 ColumnLayout {
                     anchors.fill: parent

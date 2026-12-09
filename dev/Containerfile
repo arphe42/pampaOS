@@ -1,0 +1,46 @@
+FROM localhost/pampaos-desktop:latest
+
+# 1. CONFIGS ET SCRIPTS SPÉCIFIQUES DEV
+COPY dev/rootfs/ /
+RUN chmod +x /usr/local/bin/install-packettracer
+
+# 2. VIRTUALISATION HÔTE (QEMU/KVM/libvirt) + OUTILS DEV (Rust/Cargo) + PACKET TRACER DEPS
+RUN dnf install -y --setopt=install_weak_deps=False \
+        qemu-kvm \
+        libvirt-daemon-kvm \
+        libvirt-daemon-config-network \
+        libvirt-client \
+        virt-manager \
+        edk2-ovmf \
+        dnsmasq \
+        rust \
+        cargo \
+        gcc \
+        make \
+        binutils \
+        fuse-libs \
+        fuse3 \
+        fuse3-libs \
+        qt5-qttools \
+    && dnf clean all \
+    && rm -rf \
+        /run/dnf \
+        /run/gluster \
+        /run/selinux-policy \
+        /tmp/* \
+        /var/log/* \
+        /var/cache/libdnf5/* \
+        /var/cache/libX11/* \
+        /var/cache/libvirt/* \
+        /var/cache/swcatalog/* \
+        /var/lib/dnf/* \
+        /var/cache/ldconfig/aux-cache
+
+# 3. SERVICES SYSTEMD DEV + RÉSEAU DEFAULT PERSISTANT
+RUN systemctl enable virtqemud.service virtnetworkd.service \
+    && mkdir -p /etc/libvirt/qemu/networks/autostart \
+    && cp -n /usr/share/libvirt/networks/default.xml /etc/libvirt/qemu/networks/default.xml \
+    && ln -sf /usr/share/libvirt/networks/default.xml /etc/libvirt/qemu/networks/autostart/default.xml
+
+# 4. VALIDATION FINALE
+RUN bootc container lint

@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+Red="\033[0;31m"
+Bold="\033[1m"
+Color_Off="\033[0m"
+Cyan="\033[0;36m"
+Green="\033[0;32m"
+
+target_user="${SUDO_USER:-${USER:-$(id -un)}}"
+if [[ "$target_user" == "root" ]]; then
+target_user="raphael"
+fi
+target_home="$(getent passwd "$target_user" | cut -d: -f6)"
+target_home="${target_home:-/var/home/${target_user}}"
+
+installer_search_path="$target_home"
+wrapper_path="${target_home}/.local/bin/packettracer"
+pt_dir="/var/opt/pt"
+pt_appimage="${pt_dir}/packettracer.AppImage"
+work_dir="$(mktemp -d /tmp/packettracer-build.XXXXXX)"
+
+cleanup() {
+rm -rf "$work_dir"
+}
+trap cleanup EXIT
+
+USAGE_MESSAGE="Usage: $(basename "$0") [OPTIONS]
+Install Cisco Packet Tracer on pampaOS using the .deb provided by Cisco.
+Searches automatically in \$HOME (${installer_search_path}) by default.
+
+-d, --directory DIR   Directory where the .deb installer is located
+-h, --help            Show this help message and exit
+  --uninstall       Uninstall Cisco Packet Tracer
+"
+
+write_wrapper() {
+sudo -u "$target_user" mkdir -p "$(dirname "$wrapper_path")"
+sudo -u "$target_user" tee "$wrapper_path" >/dev/null <<EOF
+#!/usr/bin/env bash
+set -euo pipefail
+export DISPLAY="\${DISPLAY:-:0}"
+export QT_QPA_PLATFORM="\${QT_QPA_PLATFORM:-xcb}"
+exec "${pt_appimage}" --appimage-extract-and-run "\$@"
+EOF
+sudo -u "$target_user" chmod +x "$wrapper_path"
+}
+
+uninstall() {
+if [[ -e "$pt_dir" || -e /opt/pt || -e "$wrapper_path" ]]; then
+echo "Uninstalling Cisco Packet Tracer..."
+if [[ -x "$wrapper_path" ]]; then
+  sudo -u "$target_user" "$wrapper_path" --pt-deactivate 2>/dev/null || true
+elif [[ -x "$pt_appimage" ]]; then
+  sudo -u "$target_user" "$pt_appimage" --appimage-extract-and-run --pt-deactivate 2>/dev/null || true
+fi
+sudo rm -rf \
+  "$pt_dir" \
+  /opt/pt \
+  /usr/local/share/applications/CiscoPacketTracer*.desktop \
+  "${target_home}/.local/share/applications/CiscoPacketTracer*.desktop" \
+  "${target_home}/.local/share/mime/packages/cisco-pk*.xml" \
+  "$wrapper_path"
+sudo xdg-desktop-menu uninstall /usr/share/applications/cisco-pt*.desktop 2>/dev/null || true
+sudo update-mime-database /usr/share/mime 2>/dev/null || true
+sudo gtk-update-icon-cache -t --force /usr/share/icons 2>/dev/null || true
+echo "Cisco Packet Tracer was uninstalled."
+fi
+}
+
+install() {
+local archive_ext=""
+
+echo -e "${Green}${Bold}Extracting files...${Color_Off}"
+sudo -u "$target_user" mkdir -p "${target_home}/.local/share/applications"
+
+ar -x "$selected_installer" --output="$work_dir"
+
+if [[ -f "$work_dir/control.tar.xz" ]]; then
+tar -xf "$work_dir/control.tar.xz" --directory="$work_dir"
+elif [[ -f "$work_dir/control.tar.zst" ]]; then
+tar -xf "$work_dir/control.tar.zst" --directory="$work_dir"
+elif [[ -f "$work_dir/control.tar.gz" ]]; then
+tar -xf "$work_dir/control.tar.gz" --directory="$work_dir"
+fi
+
+if [[ -f "$work_dir/data.tar.xz" ]]; then
+archive_ext="xz"
+elif [[ -f "$work_dir/data.tar.zst" ]]; then
+archive_ext="zst"
+elif [[ -f "$work_dir/data.tar.gz" ]]; then
+archive_ext="gz"
+else
+echo -e "${Red}${Bold}Unsupported or missing data archive inside .deb.${Color_Off}"
+exit 1
+fi
+
+tar -xf "$work_dir/data.tar.${archive_ext}" --directory="$work_dir"
+
+sudo mkdir -p "$pt_dir"
+if [[ -d "$work_dir/opt/pt" ]]; then
+sudo cp -r "$work_dir/opt/pt/." "$pt_dir/"
+elif [[ -d "$work_dir/opt" ]]; then
+sudo cp -r "$work_dir/opt/." "$pt_dir/"
+fi
+
+if [[ ! -f "$pt_appimage" ]]; then
+found_appimage="$(sudo find "$pt_dir" -maxdepth 2 -type f -name "*.AppImage" | head -n 1 || true)"
+if [[ -n "${found_appimage:-}" ]]; then
+  pt_appimage="$found_appimage"
+fi
+fi
+
+if [[ -f "$pt_appimage" ]]; then
+sudo chmod +x "$pt_appimage"
+write_wrapper
+sudo -u "$target_user" "$wrapper_path" --pt-activate 2>/dev/null || true
+else
+echo -e "${Red}${Bold}packettracer.AppImage not found in ${pt_dir}.${Color_Off}"
+exit 1
+fi
+
+if [[ -f "$work_dir/postinst" ]]; then
+chmod +x "$work_dir/postinst"
+sed -i "s|/usr/local/bin/packettracer|${wrapper_path}|g" "$work_dir/postinst" 2>/dev/null || true
+(cd "$work_dir" && sudo ./postinst) || true
+fi
+
+sudo xdg-desktop-menu uninstall /usr/share/applications/cisco-pt*.desktop 2>/dev/null || true
+sudo update-mime-database /usr/share/mime 2>/dev/null || true
+sudo gtk-update-icon-cache -t --force /usr/share/icons 2>/dev/null || true
+
+echo -e "${Green}${Bold}Cisco Packet Tracer installed successfully.${Color_Off}"
+}
+
+locate_installers() {
+local localized_installers=()
+local installer=""
+
+echo -e "${Green}${Bold}Searching for installers in ${installer_search_path}...${Color_Off}"
+
+mapfile -t localized_installers < <(
+find "$installer_search_path" -type f \( \
+  -name "Cisco*Packet*.deb" -o \
+  -name "Packet*Tracer*.deb" -o \
+  -name "CiscoPacketTracer*.deb" \
+\) 2>/dev/null | sort -u
+)
+
+if [[ "${#localized_installers[@]}" -eq 0 ]]; then
+echo -e "\n${Red}${Bold}Packet Tracer installer not found in ${installer_search_path}.${Color_Off}"
+echo -e "Expected filename pattern: ${Bold}CiscoPacketTracer_<version>_Ubuntu_64bit.deb${Color_Off}\n"
+echo -e "Download it from ${Cyan}https://www.netacad.com/portal/resources/packet-tracer${Color_Off} or ${Cyan}https://skillsforall.com/resources/lab-downloads${Color_Off}."
+exit 1
+elif [[ "${#localized_installers[@]}" -eq 1 ]]; then
+selected_installer="${localized_installers[0]}"
+else
+echo -e "\n${Cyan}${Bold}${#localized_installers[@]} installers found:${Color_Off}\n"
+PS3="Select an installer to use: "
+select installer in "${localized_installers[@]}"; do
+  if [[ -n "${installer:-}" ]]; then
+    selected_installer="$installer"
+    break
+  fi
+done
+fi
+
+echo -e "\n${Bold}Selected installer: ${Green}${Bold}${selected_installer}${Color_Off}\n"
+uninstall
+install
+}
+
+case "${1:-}" in
+-h | --help)
+echo "$USAGE_MESSAGE"
+exit 0
+;;
+-d | --directory)
+if [[ -z "${2:-}" ]]; then
+  echo -e "${Red}${Bold}Error: -d/--directory requires a path.${Color_Off}"
+  exit 1
+fi
+installer_search_path="$2"
+locate_installers
+;;
+--uninstall)
+uninstall
+;;
+"")
+locate_installers
+;;
+*)
+echo -e "${Red}${Bold}Unknown option: $1${Color_Off}"
+echo "$USAGE_MESSAGE"
+exit 1
+;;
+esac

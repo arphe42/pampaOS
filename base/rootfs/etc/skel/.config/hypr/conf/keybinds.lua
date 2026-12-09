@@ -15,13 +15,14 @@ hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + Q",         hl.dsp.window.close())
 -- hl.bind(mainMod .. " + M",         hl.dsp.exit())
 hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + Space",     hl.dsp.exec_cmd(menu))
+-- hl.bind(mainMod .. " + Space",     hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("quickshell ipc -p \"$HOME/.config/hypr/quickshell/shell.qml\" call launcher toggle"))
 hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + J",         hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = 0 }))
 hl.bind(mainMod .. " + Prior",     hl.dsp.window.fullscreen({ mode = 1 }))
 hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("uwsm app -- hyprlock"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("uwsm app -- /home/raphael/.local/bin/screenshot-area.sh"))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("uwsm app -- ~/.config/hypr/scripts/screenshot-area.sh"))
 
 -- Déplacer le focus
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
@@ -49,6 +50,18 @@ hl.bind("ALT + Tab",         hl.dsp.exec_cmd("/home/raphael/.local/bin/snappy-sw
 hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd("/home/raphael/.local/bin/snappy-switcher prev --mod alt"))
 
 -- Ouvrir/fermer le menu Thème & Disposition Quickshell
+hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("quickshell ipc -p \"$HOME/.config/hypr/quickshell/shell.qml\" call themePicker toggle"))
+hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("~/.config/hypr/scripts/qs-toggle-ctrl.sh"))
 
--- Ouvrir/fermer le menu Thème & Disposition Quickshell
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("/home/raphael/.local/bin/qs-toggle-menu.sh"))
+-- Contrôle du volume (PipeWire / WirePlumber)
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(app("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 && wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+")))
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(app("wpctl set-mute @DEFAULT_AUDIO_SINK@ 0 && wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")))
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd(app("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")))
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd(app("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")))
+
+-- Touches multimédia (playerctl)
+hl.bind("XF86AudioPlay",        hl.dsp.exec_cmd(app("playerctl play-pause")))
+hl.bind("XF86AudioPause",       hl.dsp.exec_cmd(app("playerctl pause")))
+hl.bind("XF86AudioNext",        hl.dsp.exec_cmd(app("playerctl next")))
+hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd(app("playerctl previous")))
+hl.bind("XF86AudioStop",        hl.dsp.exec_cmd(app("playerctl stop")))

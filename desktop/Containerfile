@@ -4,14 +4,14 @@ FROM ${BASE_IMAGE}
 # 1. CONFIGS SPÉCIFIQUES DESKTOP (ex. profils d'écran 32:9, overrides)
 COPY desktop/rootfs/ /
 
-# 2. PAQUETS SPÉCIFIQUES DESKTOP (Virtualisation QEMU/KVM)
-RUN dnf install -y --setopt=install_weak_deps=False \
-    qemu-kvm libvirt virt-install \
-    && dnf clean all \
-    && rm -rf /run/dnf /run/gluster /run/selinux-policy /tmp/* /var/log/* /var/cache/libdnf5/* /var/lib/dnf/* /var/cache/ldconfig/aux-cache
+# 2. PAQUETS SPÉCIFIQUES DESKTOP
+RUN dnf install -y \
+    obs-studio
+    openrgb && \
+    dnf clean all
 
 # 3. SERVICES SYSTEMD DESKTOP
-RUN systemctl enable libvirtd
 
 # 4. VALIDATION FINALE
 RUN bootc container lint
+

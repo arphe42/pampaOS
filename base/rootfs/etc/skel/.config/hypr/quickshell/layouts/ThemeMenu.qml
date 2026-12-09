@@ -9,7 +9,7 @@ Scope {
     required property var palette
 
     readonly property var themes: ["catppuccin", "nord"]
-    readonly property var layouts: ["topbar", "dualbar"]
+    readonly property var layouts: ["topbar", "dualbar", "ultrawide"]
 
     Variants {
         model: Quickshell.screens

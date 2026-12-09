@@ -1,0 +1,6 @@
+module pill
+PillTopStrip 1.0 PillTopStrip.qml
+PillCalendar 1.0 PillCalendar.qml
+PillThemePicker 1.0 PillThemePicker.qml
+PillLauncher 1.0 PillLauncher.qml
+PillControlCenter 1.0 PillControlCenter.qml
