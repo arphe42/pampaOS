@@ -6,8 +6,9 @@ COPY desktop/rootfs/ /
 
 # 2. PAQUETS SPÉCIFIQUES DESKTOP
 RUN dnf install -y \
-    obs-studio
-    openrgb && \
+    openrgb \
+    openrgb-udev-rules \
+    obs-studio && \
     dnf clean all
 
 # 3. SERVICES SYSTEMD DESKTOP
