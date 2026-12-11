@@ -32,13 +32,29 @@ Rectangle {
         }
         spacing: 6
 
+        // Ligne d'état et d'actions compacte, alignée au style du menu
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
 
+            Rectangle {
+                width: 22
+                height: 22
+                radius: 5
+                color: ctrl.btPowered ? cAccent : cChip
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "BT"
+                    color: ctrl.btPowered ? cAccentText : cMuted
+                    font.pixelSize: 9
+                    font.bold: true
+                }
+            }
+
             Text {
-                text: "Mes appareils (" + ctrl.knownModel.count + ")"
-                color: cMuted
+                text: ctrl.btPowered ? "Bluetooth actif" : "Bluetooth inactif"
+                color: ctrl.btPowered ? cText : cMuted
                 font.pixelSize: 11
                 font.bold: true
             }
@@ -46,7 +62,28 @@ Rectangle {
             Item { Layout.fillWidth: true }
 
             Rectangle {
-                width: 64
+                width: 54
+                height: 22
+                radius: 5
+                color: ctrl.btPowered ? cChip : cAccent
+
+                Text {
+                    anchors.centerIn: parent
+                    text: ctrl.btPowered ? "Off" : "On"
+                    color: ctrl.btPowered ? cText : cAccentText
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ctrl.togglePower()
+                }
+            }
+
+            Rectangle {
+                width: 60
                 height: 22
                 radius: 5
                 color: ctrl.btScanning ? cAccent : cChip
@@ -67,7 +104,7 @@ Rectangle {
             }
 
             Rectangle {
-                width: 64
+                width: 62
                 height: 22
                 radius: 5
                 color: cChip
@@ -85,6 +122,19 @@ Rectangle {
                     onClicked: ctrl.refreshBluetooth()
                 }
             }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: cChip
+        }
+
+        Text {
+            text: "Mes appareils (" + ctrl.knownModel.count + ")"
+            color: cMuted
+            font.pixelSize: 11
+            font.bold: true
         }
 
         Repeater {
@@ -258,3 +308,4 @@ Rectangle {
         }
     }
 }
+

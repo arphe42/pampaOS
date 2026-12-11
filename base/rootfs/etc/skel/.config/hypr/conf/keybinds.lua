@@ -15,14 +15,14 @@ hl.bind(mainMod .. " + B",         hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + Q",         hl.dsp.window.close())
 -- hl.bind(mainMod .. " + M",         hl.dsp.exit())
 hl.bind(mainMod .. " + E",         hl.dsp.exec_cmd(fileManager))
--- hl.bind(mainMod .. " + Space",     hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("quickshell ipc -p \"$HOME/.config/hypr/quickshell/shell.qml\" call launcher toggle"))
+hl.bind(mainMod .. " + Space",     hl.dsp.exec_cmd("quickshell ipc -p \"$HOME/.config/hypr/quickshell/shell.qml\" call launcher toggle"))  -- AppLauncher
 hl.bind(mainMod .. " + V",         hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + J",         hl.dsp.layout("togglesplit"))
 hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = 0 }))
 hl.bind(mainMod .. " + Prior",     hl.dsp.window.fullscreen({ mode = 1 }))
-hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("uwsm app -- hyprlock"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("uwsm app -- ~/.config/hypr/scripts/screenshot-area.sh"))
+hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd("quickshell ipc -p \"$HOME/.config/hypr/quickshell/shell.qml\" call notifications toggle"))  -- Notifications Center
+hl.bind(mainMod .. " + L",         hl.dsp.exec_cmd("quickshell ipc -p \"$HOME/.config/hypr/quickshell/shell.qml\" call lock lock"))    -- lockscreen
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("uwsm app -- ~/.config/hypr/scripts/screenshot-area.sh"))                           -- ScreenShot
 
 -- Déplacer le focus
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))

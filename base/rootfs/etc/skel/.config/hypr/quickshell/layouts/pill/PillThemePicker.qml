@@ -164,7 +164,7 @@ ColumnLayout {
                         onClicked: {
                             themePickerBody.carouselIndex = index
                             if (themePickerBody.themeState) {
-                                themePickerBody.themeState.currentTheme = modelData.id
+                                themePickerBody.themeState.setTheme(modelData.id)
                                 themePickerBody.themeState.themePickerOpen = false
                             }
                         }
@@ -174,3 +174,4 @@ ColumnLayout {
         }
     }
 }
+

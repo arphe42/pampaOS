@@ -7,6 +7,7 @@ H="${SUNSHINE_CLIENT_HEIGHT:-1080}"
 FPS="${SUNSHINE_CLIENT_FPS:-60}"
 VOUT="HEADLESS-2"
 STATE_FILE="$HOME/.cache/sunshine-headless"
+QS_CONFIG="$HOME/.config/hypr/quickshell/shell.qml"
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
@@ -14,9 +15,14 @@ if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
   [ -n "$sig" ] && export HYPRLAND_INSTANCE_SIGNATURE="$sig"
 fi
 
+qs_lock_cmd() {
+  local mode="$1"
+  quickshell ipc -p "$QS_CONFIG" call lock "$mode" >/dev/null 2>&1 || true
+}
+
 case "$ACTION" in
   start)
-    pkill -SIGUSR1 hyprlock 2>/dev/null || true
+    qs_lock_cmd "unlock"
     mkdir -p "$HOME/.cache"
     printf '%s %s %s\n' "$W" "$H" "$FPS" > "$STATE_FILE"
 
@@ -53,9 +59,7 @@ case "$ACTION" in
       hyprctl output remove "$VOUT" >/dev/null || true
     fi
 
-    if ! pgrep -x hyprlock >/dev/null 2>&1; then
-      uwsm app -- hyprlock >/dev/null 2>&1 &
-    fi
+    qs_lock_cmd "lock"
     ;;
 
   *)
@@ -63,3 +67,4 @@ case "$ACTION" in
     exit 1
     ;;
 esac
+

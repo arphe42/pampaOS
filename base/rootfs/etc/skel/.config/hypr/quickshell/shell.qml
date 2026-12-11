@@ -6,19 +6,6 @@ import QtQuick
 ShellRoot {
     id: root
 
-    property string activeLayoutSource: {
-        switch (ThemeState.currentLayout) {
-            case "dualbar":
-                return "layouts/DualBar.qml"
-            case "topbar":
-                return "layouts/TopBar.qml"
-            case "ultrawide":
-            case "pill":
-            default:
-                return "layouts/PillBar.qml"
-        }
-    }
-
     Loader {
         id: paletteLoader
         source: {
@@ -70,6 +57,24 @@ ShellRoot {
         onLoaded: root.bindPalette(this)
     }
 
+    Loader {
+        id: lockLoader
+        active: false
+        onLoaded: root.bindPalette(this)
+    }
+
+    Loader {
+        id: shotLoader
+        active: false
+        onLoaded: root.bindPalette(this)
+    }
+
+    Loader {
+        id: notifLoader
+        active: false
+        onLoaded: root.bindPalette(this)
+    }
+
     function bindPalette(loader) {
         if (loader.item && paletteLoader.item) {
             loader.item.palette = Qt.binding(function() { return paletteLoader.item })
@@ -79,9 +84,9 @@ ShellRoot {
     function syncAll() {
         if (!paletteLoader.item) return
 
-        if (!layoutLoader.active || layoutLoader.source.toString().indexOf(activeLayoutSource) === -1) {
+        if (!layoutLoader.active) {
             layoutLoader.active = true
-            layoutLoader.setSource(activeLayoutSource, { palette: paletteLoader.item })
+            layoutLoader.setSource("layouts/PillBar.qml", { palette: paletteLoader.item })
         } else {
             bindPalette(layoutLoader)
         }
@@ -101,9 +106,29 @@ ShellRoot {
         } else {
             bindPalette(ctrlLoader)
         }
+
+        if (!lockLoader.active) {
+            lockLoader.active = true
+            lockLoader.setSource("layouts/LockScreen.qml", { palette: paletteLoader.item })
+        } else {
+            bindPalette(lockLoader)
+        }
+
+        if (!shotLoader.active) {
+            shotLoader.active = true
+            shotLoader.setSource("layouts/ScreenshotMenu.qml", { palette: paletteLoader.item })
+        } else {
+            bindPalette(shotLoader)
+        }
+
+        if (!notifLoader.active) {
+            notifLoader.active = true
+            notifLoader.setSource("NotificationDaemon.qml", { palette: paletteLoader.item })
+        } else {
+            bindPalette(notifLoader)
+        }
     }
 
-    onActiveLayoutSourceChanged: syncAll()
     Component.onCompleted: syncAll()
 
     IpcHandler {
@@ -112,22 +137,62 @@ ShellRoot {
             ThemeState.launcherOpen = !ThemeState.launcherOpen
             if (ThemeState.launcherOpen) {
                 ThemeState.calOpen = false
+                ThemeState.notifOpen = false
                 ThemeState.ctrlOpen = false
                 ThemeState.menuOpen = false
             }
         }
     }
 
-        IpcHandler {
-            target: "themePicker"
-            function toggle() {
-                ThemeState.themePickerOpen = !ThemeState.themePickerOpen
-                if (ThemeState.themePickerOpen) {
-                    ThemeState.launcherOpen = false
-                    ThemeState.calOpen = false
-                    ThemeState.ctrlOpen = false
-                    ThemeState.menuOpen = false
-                }
+    IpcHandler {
+        target: "themePicker"
+        function toggle() {
+            ThemeState.themePickerOpen = !ThemeState.themePickerOpen
+            if (ThemeState.themePickerOpen) {
+                ThemeState.launcherOpen = false
+                ThemeState.calOpen = false
+                ThemeState.notifOpen = false
+                ThemeState.ctrlOpen = false
+                ThemeState.menuOpen = false
             }
         }
+    }
+
+    IpcHandler {
+        target: "notifications"
+        function toggle() {
+            ThemeState.notifOpen = !ThemeState.notifOpen
+            if (ThemeState.notifOpen) {
+                ThemeState.launcherOpen = false
+                ThemeState.themePickerOpen = false
+                ThemeState.calOpen = false
+                ThemeState.ctrlOpen = false
+                ThemeState.menuOpen = false
+            }
+        }
+        function clear() {
+            ThemeState.clearNotifs()
+        }
+    }
+
+    IpcHandler {
+        target: "lock"
+        function lock() {
+            if (lockLoader.item) lockLoader.item.lock()
+        }
+        function unlock() {
+            if (lockLoader.item) lockLoader.item.unlock()
+        }
+    }
+
+    IpcHandler {
+        target: "screenshot"
+        function open(path: string): void {
+            if (shotLoader.item) shotLoader.item.open(path)
+        }
+        function close(): void {
+            if (shotLoader.item) shotLoader.item.close()
+        }
+    }
 }
+

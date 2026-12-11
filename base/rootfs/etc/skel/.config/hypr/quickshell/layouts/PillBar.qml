@@ -30,15 +30,16 @@ Scope {
             readonly property bool isLauncher: ThemeState.launcherOpen
             readonly property bool isThemePicker: ThemeState.themePickerOpen
             readonly property bool isCalOpen: ThemeState.calOpen
+            readonly property bool isNotifOpen: ThemeState.notifOpen
             readonly property bool isCtrlOpen: ThemeState.ctrlOpen
-            readonly property bool isOverlayMode: isLauncher || isThemePicker || isCalOpen || isCtrlOpen
+            readonly property bool isOverlayMode: isLauncher || isThemePicker || isCalOpen || isNotifOpen || isCtrlOpen
 
             readonly property int expandedWidth: Math.round((screen ? screen.width : 1920) * (
                 isThemePicker ? 0.16 : (isLauncher ? 0.15 : 0.20)
             ))
             readonly property int compactWidth: Qt.formatDateTime(ThemeState.nowDate, "ddd d MMM — HH:mm").length * 8 + 36
             readonly property bool isExpanded: isOverlayMode || barHover.hovered || ThemeState.menuOpen
-            readonly property int targetHeight: isThemePicker ? 152 : (isCalOpen ? 375 : (isLauncher ? 460 : 36))
+            readonly property int targetHeight: isThemePicker ? 152 : (isCalOpen ? 375 : (isNotifOpen ? 360 : (isLauncher ? 460 : 36)))
 
             anchors {
                 top: true
@@ -64,7 +65,7 @@ Scope {
                     horizontalCenter: parent.horizontalCenter
                     top: parent.top
                 }
-                width: barWindow.isCalOpen ? 420 : Math.max(barWindow.compactWidth, barWindow.isExpanded ? barWindow.expandedWidth : barWindow.compactWidth)
+                width: (barWindow.isCalOpen || barWindow.isNotifOpen) ? 420 : Math.max(barWindow.compactWidth, barWindow.isExpanded ? barWindow.expandedWidth : barWindow.compactWidth)
                 height: barWindow.targetHeight
                 radius: 12
                 color: layoutRoot.palette.surface
@@ -114,6 +115,16 @@ Scope {
                     themeState: ThemeState
                 }
 
+                PillNotifications {
+                    anchors {
+                        fill: parent
+                        margins: 12
+                    }
+                    visible: barWindow.isNotifOpen
+                    palette: layoutRoot.palette
+                    themeState: ThemeState
+                }
+
                 PillThemePicker {
                     anchors {
                         fill: parent
@@ -144,3 +155,4 @@ Scope {
         themeState: ThemeState
     }
 }
+
