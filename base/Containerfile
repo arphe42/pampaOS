@@ -22,7 +22,7 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
     labwc wlr-randr                                     \
     xorg-x11-server-Xwayland                            \
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk  \
-    xdg-utils desktop-file-utils                        \
+    xdg-utils desktop-file-utils xdg-user-dirs          \
     gnome-keyring dbus-tools                            \
                                                         \
     # Outils Wayland, affichage & saisie                \
@@ -36,9 +36,10 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
     # Bureau, fichiers & applications                   \
     firefox thunar gvfs-smb gvfs-nfs nwg-look           \
     flatpak distrobox                                   \
+    gparted                                             \
                                                         \
     # Terminal, CLI & utilitaires système               \
-    kitty neovim zsh git tmux btop                      \
+    kitty neovim zsh git tmux btop fastfetch lazygit    \
     p7zip usbutils spice-vdagent                        \
                                                         \
     # Polices                                           \
@@ -56,7 +57,7 @@ RUN systemd-sysusers && \
     systemctl mask systemd-remount-fs.service && \
     systemctl enable NetworkManager && \
     systemctl enable bluetooth && \
-    systemctl enable greetd && \
+    systemctl enable -f greetd && \
     systemctl enable pampa-apply-boot-mode.service && \
     systemctl set-default graphical.target && \
     echo "pampaOS" > /etc/hostname && chmod 0644 /etc/hostname && \
