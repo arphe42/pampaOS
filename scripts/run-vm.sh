@@ -52,7 +52,6 @@ if ! flock -n 9; then
   exit 1
 fi
 
-# Si la VM tourne déjà, l'arrêter proprement avant de toucher à l'overlay
 if virsh -c qemu:///system domstate "$VM_NAME" >/dev/null 2>&1; then
   state="$(virsh -c qemu:///system domstate "$VM_NAME")"
   if [[ "$state" == "running" ]]; then
@@ -78,9 +77,10 @@ if [[ "$needs_recreate" -eq 1 ]]; then
   qemu-img create -f qcow2 -b "$base_real" -F qcow2 "$RUNTIME_DISK" >/dev/null
 fi
 
-# S'assurer que libvirt/QEMU peut traverser les dossiers jusqu'à output/
 chmod 755 "$(pwd)" "$(pwd)/output" "$(pwd)/${out_subdir}" 2>/dev/null || true
 chmod 644 "$BASE_DISK" "$RUNTIME_DISK" 2>/dev/null || true
+
+runtime_real="$(realpath "$RUNTIME_DISK")"
 
 if ! virsh -c qemu:///system dominfo "$VM_NAME" >/dev/null 2>&1; then
   echo ">>> Création de la VM ${VM_NAME} dans libvirt/virt-manager (UEFI)..."
@@ -91,15 +91,30 @@ if ! virsh -c qemu:///system dominfo "$VM_NAME" >/dev/null 2>&1; then
     --vcpus 4 \
     --import \
     --boot uefi \
-    --disk path="$RUNTIME_DISK",format=qcow2,bus=virtio \
+    --disk "path=${runtime_real},format=qcow2,bus=virtio" \
     --network network=default,model=virtio \
     --os-variant fedora-unknown \
     --noautoconsole
 else
-  # Mettre à jour le chemin du disque si nécessaire
   current_disk="$(virsh -c qemu:///system domblklist "$VM_NAME" --details | awk '$2=="disk" {print $4; exit}')"
-  if [[ "$current_disk" != "$RUNTIME_DISK" ]]; then
-    virsh -c qemu:///system change-media "$VM_NAME" vda "$RUNTIME_DISK" --config 2>/dev/null || true
+  current_real="$(realpath "$current_disk" 2>/dev/null || echo "$current_disk")"
+  if [[ "$current_real" != "$runtime_real" ]]; then
+    if command -v virt-xml >/dev/null 2>&1; then
+      virt-xml --connect qemu:///system "$VM_NAME" --edit --disk "target=vda,path=${runtime_real}" >/dev/null
+    else
+      virsh -c qemu:///system undefine --nvram "$VM_NAME" >/dev/null 2>&1 || virsh -c qemu:///system undefine "$VM_NAME" >/dev/null
+      virt-install \
+        --connect qemu:///system \
+        --name "$VM_NAME" \
+        --memory 4096 \
+        --vcpus 4 \
+        --import \
+        --boot uefi \
+        --disk "path=${runtime_real},format=qcow2,bus=virtio" \
+        --network network=default,model=virtio \
+        --os-variant fedora-unknown \
+        --noautoconsole
+    fi
   fi
 fi
 
@@ -115,5 +130,5 @@ if command -v virt-manager >/dev/null 2>&1; then
   virt-manager --connect qemu:///system --show-domain-console "$VM_NAME" >/dev/null 2>&1 &
 fi
 
-echo "VM ${VM_NAME} prête dans virt-manager (disque : ${RUNTIME_DISK})."
+echo "VM ${VM_NAME} prête dans virt-manager (disque : ${runtime_real})."
 

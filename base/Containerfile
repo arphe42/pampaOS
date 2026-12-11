@@ -41,7 +41,7 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
                                                         \
     # Terminal, CLI & utilitaires système               \
     kitty neovim zsh git tmux btop fastfetch lazygit    \
-    p7zip usbutils spice-vdagent                        \
+    p7zip usbutils spice-vdagent openssl3-libs          \
                                                         \
     # Polices                                           \
     dejavu-sans-fonts                                   \
