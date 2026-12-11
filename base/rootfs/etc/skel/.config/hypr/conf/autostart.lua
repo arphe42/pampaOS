@@ -5,10 +5,11 @@ end
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd(app("hyprpolkitagent"))
+    hl.exec_cmd(app("hypridle"))
     --hl.exec_cmd("hyprpm reload -n")
     hl.exec_cmd(app("quickshell -p " .. os.getenv("HOME") .. "/.config/hypr/quickshell/shell.qml"))
     hl.exec_cmd("systemctl --user restart app-dev.lizardbyte.app.Sunshine.service")
-    hl.exec_cmd(app("hypridle"))
     --hl.exec_cmd(app("awww-daemon"))
     hl.exec_cmd(app("/usr/bin/gnome-keyring-daemon --start --components=secrets"))
 end)

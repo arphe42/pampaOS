@@ -48,7 +48,7 @@ jobs:
           file: base/Containerfile
           push: ${{ github.event_name != 'pull_request' }}
           cache-from: type=gha,scope=pampaos-base
-          cache-to: type=gha,scope=pampaos-base,mode=max
+          cache-to: type=gha,scope=pampaos-base,mode=min
           tags: |
             ${{ env.REGISTRY }}/${{ env.BASE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.BASE_NAME }}:45-${{ github.sha }}
@@ -78,7 +78,7 @@ jobs:
           file: desktop/Containerfile
           push: ${{ github.event_name != 'pull_request' }}
           cache-from: type=gha,scope=pampaos-desktop
-          cache-to: type=gha,scope=pampaos-desktop,mode=max
+          cache-to: type=gha,scope=pampaos-desktop,mode=min
           build-args: |
             BASE_IMAGE=${{ env.REGISTRY }}/${{ env.BASE_NAME }}:latest
           tags: |
@@ -110,7 +110,7 @@ jobs:
           file: dev/Containerfile
           push: ${{ github.event_name != 'pull_request' }}
           cache-from: type=gha,scope=pampaos-dev
-          cache-to: type=gha,scope=pampaos-dev,mode=max
+          cache-to: type=gha,scope=pampaos-dev,mode=min
           build-args: |
             DESKTOP_IMAGE=${{ env.REGISTRY }}/${{ env.DESKTOP_NAME }}:latest
           tags: |

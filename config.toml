@@ -1,0 +1,8 @@
+[customizations.kernel]
+append = "audit=0"
+
+[customizations.installer.kickstart]
+contents = """
+ostreecontainer --url /run/install/repo/container --no-signature-verification
+"""
+
