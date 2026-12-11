@@ -24,6 +24,7 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
     xdg-desktop-portal-hyprland xdg-desktop-portal-gtk  \
     xdg-utils desktop-file-utils xdg-user-dirs          \
     gnome-keyring dbus-tools                            \
+    fuse fuse-libs                                      \
                                                         \
     # Outils Wayland, affichage & saisie                \
     grim slurp wl-clipboard brightnessctl               \
@@ -44,6 +45,12 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
                                                         \
     # Polices                                           \
     dejavu-sans-fonts                                   \
+    google-noto-sans-cjk-ttc-fonts                      \
+    google-noto-serif-cjk-ttc-fonts                     \
+    google-noto-sans-thai-fonts                         \
+    google-noto-emoji-fonts                             \
+    && mkdir -p /etc/flatpak/remotes.d \
+    && curl -fsSL https://dl.flathub.org/repo/flathub.flatpakrepo -o /etc/flatpak/remotes.d/flathub.flatpakrepo \
     && dnf clean all                                    \
     && rm -rf /run/dnf /tmp/* /var/log/* /var/cache/libdnf5/* /var/lib/dnf/* /var/cache/ldconfig/aux-cache
 
