@@ -32,7 +32,8 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
     # Graphisme, gaming & streaming                     \
     mesa-dri-drivers mesa-vulkan-drivers                \
     mesa-vulkan-drivers.x86_64                          \
-    gamescope mangohud steam steam-devices              \
+    gamescope mangohud gamemode steam steam-devices     \
+    wine winetricks bottles                             \
     sunshine                                            \
                                                         \
     # Bureau, fichiers & applications                   \
@@ -47,7 +48,7 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
     # Polices                                           \
     dejavu-sans-fonts                                   \
     google-noto-sans-cjk-ttc-fonts                      \
-    google-noto-serif-cjk-ttc-fonts                         \
+    google-noto-serif-cjk-ttc-fonts                     \
     google-noto-sans-thai-fonts                         \
     google-noto-emoji-fonts                             \
     && mkdir -p /etc/flatpak/remotes.d \
