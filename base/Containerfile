@@ -33,7 +33,7 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
     mesa-dri-drivers mesa-vulkan-drivers                \
     mesa-vulkan-drivers.x86_64                          \
     gamescope mangohud gamemode steam steam-devices     \
-    wine winetricks bottles                             \
+    wine winetricks protontricks bottles                \
     sunshine                                            \
                                                         \
     # Bureau, fichiers & applications                   \
