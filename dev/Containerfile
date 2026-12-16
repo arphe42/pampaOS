@@ -5,7 +5,7 @@ FROM ${DESKTOP_IMAGE}
 COPY dev/rootfs/ /
 RUN chmod +x /usr/local/bin/install-packettracer
 
-# 2. VIRTUALISATION HÔTE (QEMU/KVM/libvirt) + OUTILS DEV (Rust/Cargo) + PACKET TRACER DEPS + OLLAMA
+# 2. VIRTUALISATION HÔTE (QEMU/KVM/libvirt) + OUTILS DEV (Rust/Cargo) + PACKET TRACER DEPS
 RUN dnf install -y --setopt=install_weak_deps=False \
         qemu-kvm \
         libvirt-daemon-kvm \
@@ -25,9 +25,6 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         fuse3 \
         fuse3-libs \
         qt5-qttools \
-    && curl -fsSL https://ollama.com/download/ollama-linux-amd64.tgz -o /tmp/ollama.tgz \
-    && tar -xzf /tmp/ollama.tgz -C /usr \
-    && rm -f /tmp/ollama.tgz \
     && dnf clean all \
     && rm -rf \
         /run/dnf \
@@ -41,6 +38,16 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         /var/cache/swcatalog/* \
         /var/lib/dnf/* \
         /var/cache/ldconfig/aux-cache
+
+# 2b. OLLAMA (BINAIRE DANS /usr/bin VIA GITHUB RELEASES)
+RUN set -euo pipefail \
+    && TGZ_URL="$(curl -fsSL https://api.github.com/repos/ollama/ollama/releases/latest \
+        | grep -oE 'https://[^"]+ollama-linux-amd64\.tgz' \
+        | head -n 1)" \
+    && test -n "$TGZ_URL" \
+    && curl -fsSL "$TGZ_URL" -o /tmp/ollama.tgz \
+    && tar -xzf /tmp/ollama.tgz -C /usr \
+    && rm -f /tmp/ollama.tgz
 
 # 3. SERVICES SYSTEMD DEV + RÉSEAU DEFAULT PERSISTANT
 RUN systemctl enable virtqemud.service virtnetworkd.service ollama.service \
