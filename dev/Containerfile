@@ -5,7 +5,7 @@ FROM ${DESKTOP_IMAGE}
 COPY dev/rootfs/ /
 RUN chmod +x /usr/local/bin/install-packettracer
 
-# 2. VIRTUALISATION HÔTE (QEMU/KVM/libvirt) + OUTILS DEV (Rust/Cargo) + PACKET TRACER DEPS
+# 2. VIRTUALISATION HÔTE (QEMU/KVM/libvirt) + OUTILS DEV (Rust/Cargo) + PACKET TRACER DEPS + OLLAMA
 RUN dnf install -y --setopt=install_weak_deps=False \
         qemu-kvm \
         libvirt-daemon-kvm \
@@ -25,6 +25,9 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         fuse3 \
         fuse3-libs \
         qt5-qttools \
+    && curl -fsSL https://ollama.com/download/ollama-linux-amd64.tgz -o /tmp/ollama.tgz \
+    && tar -xzf /tmp/ollama.tgz -C /usr \
+    && rm -f /tmp/ollama.tgz \
     && dnf clean all \
     && rm -rf \
         /run/dnf \
@@ -40,10 +43,11 @@ RUN dnf install -y --setopt=install_weak_deps=False \
         /var/cache/ldconfig/aux-cache
 
 # 3. SERVICES SYSTEMD DEV + RÉSEAU DEFAULT PERSISTANT
-RUN systemctl enable virtqemud.service virtnetworkd.service \
+RUN systemctl enable virtqemud.service virtnetworkd.service ollama.service \
     && mkdir -p /etc/libvirt/qemu/networks/autostart \
     && cp -n /usr/share/libvirt/networks/default.xml /etc/libvirt/qemu/networks/default.xml \
     && ln -sf /usr/share/libvirt/networks/default.xml /etc/libvirt/qemu/networks/autostart/default.xml
 
 # 4. VALIDATION FINALE
 RUN bootc container lint
+
