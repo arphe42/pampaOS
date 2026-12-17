@@ -52,6 +52,7 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
     google-noto-serif-cjk-ttc-fonts                     \
     google-noto-sans-thai-fonts                         \
     google-noto-emoji-fonts                             \
+    jetbrains-mono-fonts                                \
     && mkdir -p /etc/flatpak/remotes.d \
     && curl -fsSL https://dl.flathub.org/repo/flathub.flatpakrepo -o /etc/flatpak/remotes.d/flathub.flatpakrepo \
     && dnf clean all                                    \

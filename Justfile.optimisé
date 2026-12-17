@@ -1,0 +1,150 @@
+# pampaOS Build System - Optimisé
+# Utiliser avec : just <commande>
+
+image_name := "localhost/pampaos-desktop"
+dev_image_name := "localhost/pampaos-dev"
+upstream_image := "quay.io/fedora/fedora-bootc:45"
+ghcr_namespace := "ghcr.io/arphe42"
+
+# Compiler base puis desktop (déjà optimisé dans build.sh)
+build:
+    ./scripts/build.sh \
+        <<< 1  # Sélectionner desktop par défaut
+    
+# Compiler la variante dev à partir de desktop
+build-dev: build
+    sudo podman build \
+        --network host \
+        --platform linux/amd64 \
+        --pull=false \
+        --build-arg DESKTOP_IMAGE=$(image_name) \
+        -t $(dev_image_name) \
+        -f dev/Containerfile .
+
+# Build complet avec qcow2 uniquement (le plus courant pour VM)
+qcow2: build
+    echo ">>> Génération QCOW2..."
+    sudo podman run --rm --privileged \
+        --security-opt label=type:unconfined_t \
+        --net=host \
+        -v $(PWD)/output/qcow2-desktop:/output \
+        -v /var/lib/containers/storage:/var/lib/containers/storage \
+        quay.io/centos-bootc/bootc-image-builder:latest \
+        --type qcow2 \
+        --rootfs xfs \
+        --config config.toml \
+        $(image_name)
+
+# Build complet avec ISO uniquement (pour média de boot)
+iso: build
+    echo ">>> Génération ISO..."
+    sudo podman run --rm --privileged \
+        --security-opt label=type:unconfined_t \
+        --net=host \
+        -v $(PWD)/output/iso-desktop:/output \
+        -v /var/lib/containers/storage:/var/lib/containers/storage \
+        quay.io/centos-bootc/bootc-image-builder:latest \
+        --type anaconda-iso \
+        --rootfs btrfs \
+        --config config.toml \
+        $(image_name)
+
+# Build complet avec les deux formats (qcow2 + iso)
+build-all: build
+    echo ">>> Génération qcow2..."
+    sudo podman run --rm --privileged ... --type qcow2 ...
+    
+    # Parallèle : lancer ISO après qcow2 terminé
+    echo ">>> Lancement parallèle ISO..."
+    sleep 30 && \
+    sudo podman run --rm --privileged ... --type anaconda-iso ...
+
+# Build depuis ghcr.io (si déjà sur ghcr, plus rapide)
+build-ghcr:
+    echo \">>> Téléchargement depuis ghcr.io/arphe42/pampaos-desktop:latest..."
+    sudo podman pull $(ghcr_namespace)/pampaos-desktop:latest
+    
+    # Construire uniquement les artefacts (base/desktop déjà sur ghcr)
+    qcow2-ghcr: build-ghcr
+        $(qcow2)
+    
+    iso-ghcr: build-ghcr
+        $(iso)
+
+# Build de base uniquement (pour update ou debug)
+build-base:
+    echo \">>> Reconstruction de pampaos-base..."
+    sudo podman build \
+        --network host \
+        --platform linux/amd64 \
+        --pull=false \
+        -t $(upstream_image) \
+        -f base/Containerfile .
+
+# Build desktop uniquement (si base déjà OK)
+build-desktop: build-base
+    echo \">>> Reconstruction de pampaos-desktop..."
+    sudo podman build \
+        --network host \
+        --platform linux/amd64 \
+        --pull=false \
+        --build-arg BASE_IMAGE=$(upstream_image) \
+        -t $(image_name) \
+        -f desktop/Containerfile .
+
+# Build dev uniquement (si desktop déjà OK)
+build-dev-only: build-desktop
+    echo \">>> Reconstruction de pampaos-dev..."
+    sudo podman build \
+        --network host \
+        --platform linux/amd64 \
+        --pull=false \
+        --build-arg DESKTOP_IMAGE=$(image_name) \
+        -t $(dev_image_name) \
+        -f dev/Containerfile .
+
+# Clean : vider les caches (utiliser avec précaution !)
+clean-cache:
+    echo ">>> Nettoyage des caches build..."
+    rm -rf .cache/pampaos-build-state/*
+    sudo rm -rf /var/cache/containers/podman/build-cache/*
+    echo "✅ Cache vidé"
+
+# Clean complet (images + cache)
+clean-all: clean-cache
+    echo ">>> Nettoyage des images locales..."
+    for image in $(upstream_image) $(image_name) $(dev_image_name); do
+        sudo podman rmi "$${image}" 2>/dev/null || true
+    done
+    echo "✅ Images supprimées"
+
+# Info : afficher les temps de build actuels (pour benchmarking)
+benchmark:
+    @echo ">>> Benchmark des builds..."
+    @time ./scripts/build.sh <<< 1 > /tmp/build-time.log 2>&1 || true
+    @grep -E "^real|^user|^sys" /tmp/build-time.log || echo "Build échoué ou cache utilisé"
+
+# Pull upstream (pour update Fedora de base)
+pull-upstream:
+    @echo \">>> Téléchargement de $(upstream_image)..."
+    sudo podman pull $(upstream_image)
+    
+# Vérifier que les images existent
+check-images:
+    @echo ">>> Images locales :"
+    @for image in $(upstream_image) $(image_name) $(dev_image_name); do \
+        echo "  $$image : $$(sudo podman inspect "$${image}" 2>/dev/null | grep -o '"Size":"[0-9]*"' | cut -d'"' -f4 || echo 'non trouvée')"; \
+    done
+
+# Summary : état du build system
+status:
+    @echo "=== État du système pampaOS ==="
+    @echo "Images locales :"
+    @for image in $(upstream_image) $(image_name) $(dev_image_name); do \
+        size=$$(sudo podman inspect "$${image}" 2>/dev/null | grep -o '"Size":"[0-9]*"' | cut -d'"' -f4 || echo 'N/A'); \
+        status=$$(sudo podman image inspect "$${image}" 2>/dev/null | grep -c '"ID"' > /dev/null && echo "✅" || echo "❌"); \
+        printf "  $$status %-30s %s\n" "$$size" "$${image}"; \
+    done
+    @echo ""
+    @echo "Cache build state :"
+    @ls -lh .cache/pampaos-build-state/*.sha256 2>/dev/null || echo "  Aucun cache détecté"
