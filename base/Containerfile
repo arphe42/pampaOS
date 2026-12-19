@@ -32,6 +32,7 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
     # Graphisme, gaming & streaming                     \
     mesa-dri-drivers mesa-vulkan-drivers                \
     mesa-vulkan-drivers.x86_64                          \
+    qt6-qtdeclarative qt6-qtmultimedia qt6-qt5compat    \
     gamescope mangohud gamemode steam steam-devices     \
     wine winetricks protontricks bottles                \
     sunshine                                            \
@@ -43,8 +44,9 @@ RUN dnf install -y --setopt=install_weak_deps=False     \
                                                         \
     # Terminal, CLI & utilitaires système               \
     kitty neovim zsh git fastfetch lazygit              \
-    tree btop tmux                                      \
+    tree btop tmux jq                                   \
     p7zip usbutils spice-vdagent openssl3-libs          \
+    ImageMagick                                         \
                                                         \
     # Polices                                           \
     dejavu-sans-fonts                                   \
